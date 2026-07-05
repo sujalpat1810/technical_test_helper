@@ -12,6 +12,7 @@ export const MODES = [
   'debug',
   'complexity',
   'review',
+  'aptitude',
 ] as const;
 
 export type Mode = (typeof MODES)[number];
@@ -57,6 +58,12 @@ export const MODE_META: Record<Mode, ModeMeta> = {
     label: 'Code review',
     description: 'Feedback on correctness, style, edge cases, and readability.',
     wantsCode: true,
+  },
+  aptitude: {
+    id: 'aptitude',
+    label: 'Aptitude',
+    description: 'Quantitative, logical reasoning & verbal aptitude — worked step by step.',
+    wantsCode: false,
   },
 };
 

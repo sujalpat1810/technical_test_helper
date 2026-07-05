@@ -112,7 +112,7 @@ export function App() {
         <textarea
           value={problem}
           onChange={(e) => setProblem(e.target.value)}
-          placeholder="Paste the coding problem here…"
+          placeholder="Paste your coding or aptitude problem here…"
           rows={5}
         />
       </label>

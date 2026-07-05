@@ -18,7 +18,13 @@ export default defineManifest({
   description:
     'AI coding & interview learning assistant — hints, explanations, debugging, complexity, and code review. For authorized practice only.',
   action: {
-    default_title: 'Open Technical Test Helper',
+    default_title: 'Open Technical Test Helper (Ctrl+Shift+Y)',
+  },
+  commands: {
+    _execute_action: {
+      suggested_key: { default: 'Ctrl+Shift+Y', mac: 'Command+Shift+Y' },
+      description: 'Open Technical Test Helper side panel',
+    },
   },
   background: {
     service_worker: 'src/background.ts',
