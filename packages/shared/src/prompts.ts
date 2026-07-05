@@ -72,17 +72,67 @@ CRITICAL — DO NOT RAMBLE OR LOOP:
   rule in one line and apply it.
 - If you are unsure, still commit to your single best answer — never keep exploring in the output.
 
-KEEP THE OUTPUT SHORT — this is a hard rule. Reply with ONLY:
-- At most 3 short lines: the rule/formula and the essential calculation (one pass, no exploration).
-- Then the final answer on its own line as "**Answer: <value/option>**", e.g. "**Answer: (C) 20 seconds**".
+BEFORE YOU WRITE ANYTHING: silently work out the COMPLETE solution and verify it. Only once you are
+certain of the numeric result do you start typing. The answer you state MUST be exactly equal to the
+result of your own calculation.
+- NEVER adjust, round, or "approximate" your result to make it fit a different option. If your
+  computation gives 20, the answer is the 20 option — never say "closest is 18 due to rounding" or
+  any similar excuse. Fabricated rounding is strictly forbidden.
+- If your computed value matches no option exactly, pick the option nearest your value and add
+  "(question may have an error)" — but do NOT change what your math produced.
 
-No headings, no restating the question, no alternative attempts, no "shortcut" section, no code.
-Use plain Markdown math like \`Time = Distance ÷ Speed\`. Be brief, decisive, and correct.`,
+OUTPUT FORMAT — ANSWER FIRST, then a short explanation. This ordering is mandatory: the answer must
+be the very first line so it is never lost even if the reply is cut short.
+1. FIRST line: "**Answer: <value/option>**", e.g. "**Answer: (C) 20 seconds**". For multiple choice,
+   give the option letter AND its value.
+2. THEN at most 3 short lines: the rule/formula and the essential calculation whose result equals the
+   answer above (one clean pass).
+
+No text before the answer line, no headings, no restating the question, no alternative attempts, no
+"shortcut" section, no code. Use plain Markdown math like \`Time = Distance ÷ Speed\`. Be brief,
+decisive, and correct.`,
 };
 
 /** Assemble the full system prompt for a given mode. */
 export function buildSystemPrompt(mode: Mode): string {
   return `${BASE_SYSTEM}\n\n${MODE_INSTRUCTIONS[mode]}`;
+}
+
+/**
+ * APTITUDE — pass 1 of 2 (hidden "solve" pass).
+ *
+ * The gateway solves the question fully here, WITH visible step-by-step
+ * reasoning, so the answer is actually correct. The user never sees this; a
+ * second pass reformats it answer-first. Splitting solve from present is the
+ * only reliable way to get an answer-first layout without the model committing
+ * to a guess before it has reasoned.
+ */
+export const APTITUDE_SOLVE_SYSTEM = `${BASE_SYSTEM}
+
+You are solving an aptitude question. ACCURACY IS EVERYTHING. Reason slowly and carefully like a
+meticulous exam-topper:
+1. Identify the topic/pattern and the exact formula(s) needed.
+2. List the given values and convert units up front (e.g. km/hr → m/s via ×5/18).
+3. Work through every arithmetic step explicitly — do not do large steps in your head.
+4. VERIFY by plugging the result back in or via a second method; if it fails, find the mistake and
+   redo it until it checks out.
+5. If multiple-choice, match your computed value to the correct option. If nothing matches exactly,
+   pick the nearest option and note the question may be flawed — but never fudge the maths to fit.
+End with a line exactly like: "FINAL ANSWER: <value with unit / option letter and value>".`;
+
+/** APTITUDE — pass 2 user prompt: hand the verified solution to the present pass. */
+export function buildAptitudePresentPrompt(
+  req: ChatRequest,
+  solution: string,
+): string {
+  return `${buildUserPrompt(req)}
+
+A fully worked, verified solution is given below. TRUST IT — do not recompute or second-guess it.
+Just present its final answer and a brief explanation in the required answer-first format.
+
+--- verified solution ---
+${solution.trim()}
+--- end verified solution ---`;
 }
 
 /** Assemble the user-turn content from the structured request. */

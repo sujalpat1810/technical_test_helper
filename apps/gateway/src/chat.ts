@@ -1,7 +1,9 @@
-import { streamText } from 'ai';
+import { streamText, generateText } from 'ai';
 import {
   buildSystemPrompt,
   buildUserPrompt,
+  buildAptitudePresentPrompt,
+  APTITUDE_SOLVE_SYSTEM,
   type ChatRequest,
   type Mode,
 } from '@tth/shared';
@@ -37,20 +39,41 @@ function temperatureFor(mode: Mode): number {
 export async function* streamChat(req: ChatRequest): AsyncGenerator<string> {
   const { model } = resolveModel();
 
-  const isAptitude = req.mode === 'aptitude';
+  // Aptitude uses a two-pass flow: solve fully first (hidden), then stream an
+  // answer-first presentation of that verified solution. This gives the
+  // answer-first layout without the model committing to a guess before it has
+  // reasoned — which is what produced wrong answers in a single pass.
+  if (req.mode === 'aptitude') {
+    const solved = await generateText({
+      model,
+      system: APTITUDE_SOLVE_SYSTEM,
+      prompt: buildUserPrompt(req),
+      temperature: 0.2, // low, but not 0 — avoids deterministic reasoning loops
+      maxTokens: 1200,
+    });
+
+    const result = streamText({
+      model,
+      system: buildSystemPrompt('aptitude'),
+      prompt: buildAptitudePresentPrompt(req, solved.text),
+      temperature: 0, // pure reformatting of a verified answer
+      maxTokens: 500,
+      frequencyPenalty: 0.6,
+      presencePenalty: 0.3,
+    });
+
+    for await (const delta of result.textStream) {
+      yield delta;
+    }
+    return;
+  }
 
   const result = streamText({
     model,
     system: buildSystemPrompt(req.mode),
     prompt: buildUserPrompt(req),
     temperature: temperatureFor(req.mode),
-    // Aptitude answers are meant to be ~3 lines; a tight cap is a hard safety
-    // net so a runaway response can never dump pages of scratch work.
-    maxTokens: isAptitude ? 400 : 1500,
-    // Penalise repetition so the model can't get stuck in "still not matching…"
-    // style loops on tricky reasoning puzzles.
-    frequencyPenalty: isAptitude ? 0.6 : 0,
-    presencePenalty: isAptitude ? 0.3 : 0,
+    maxTokens: 1500,
   });
 
   for await (const delta of result.textStream) {
