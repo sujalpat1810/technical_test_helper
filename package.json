@@ -1,0 +1,22 @@
+{
+  "name": "technical-test-helper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered coding & interview learning assistant (MVP: browser extension + provider-agnostic gateway).",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:gateway": "pnpm --filter @tth/gateway dev",
+    "dev:extension": "pnpm --filter @tth/extension dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.6.3"
+  }
+}
